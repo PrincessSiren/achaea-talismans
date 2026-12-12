@@ -129,12 +129,16 @@ handler as a questionable event to validate by hand, and this package has one:
 notices the talisman commands you type. The first publish was checked whole
 and failed it. A later one is compared with the version before it, and fails
 when its diff, with 20 lines of context, reaches the line in `M.start` that
-registers the handler. **Every release does:** `build.py` writes the build
-stamp, `AchaeaTalismans.BUILD = "…"`, at the end of the script, 11 lines below
-that registration in the built `.xml`, and the stamp changes whenever the
-source does. So every publish waits for a maintainer to merge it. Moving the
-registration more than 20 lines from the end of the script would let one with
-no other flagged change merge itself.
+registers the handler. A flagged publish waits for a maintainer to merge it.
+
+**So keep what changes in every release away from that line.** Up to 0.4.5
+`build.py` wrote the build stamp at the end of the script, 11 lines below the
+registration, and every publish was flagged. Since 0.4.6 it writes the stamp
+beside `M.VERSION`, near the top, and the harness checks the distance. The
+first publish from 0.4.6 on is flagged once more, for taking the old stamp
+out. After that a publish is flagged only when it changes something within 20
+lines of the registration: `M.start`, the end of `M.onUninstall`, or the
+command table `build.py` adds at the end of the script.
 
 Each publish opens a pull request there. What follows is that repository's
 behaviour as AchaeaHidden's releases met it, not something this one controls:

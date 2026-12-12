@@ -1635,4 +1635,23 @@ check(called == 9, "nine aliases call into the package, got " .. called)
 check(src:find("22/64", 1, true) and src:find("0/8 ready, 4%", 1, true),
       "the description's example is what the window draws for the capture")
 
+-- What changes in every release stays more than 20 lines from the
+-- sysDataSendRequest handler, or the package repository holds each update for
+-- a maintainer (CONTRIBUTING.md, "Releasing").
+do
+  local stamps, versions, handlers, n = {}, {}, {}, 0
+  for l in io.lines(HERE .. "/AchaeaTalismans.xml") do
+    n = n + 1
+    if l:find('BUILD = "%x%x%x%x%x%x%x%x"') then stamps[#stamps + 1] = n end
+    if l:find('^M%.VERSION = "') then versions[#versions + 1] = n end
+    if l:find("sysDataSendRequest", 1, true) then handlers[#handlers + 1] = n end
+  end
+  check(#stamps == 1 and #versions == 1, "the built package has one stamp and one version")
+  check(#handlers > 0, "and the handler this is about")
+  for _, h in ipairs(handlers) do
+    check(math.abs(h - stamps[1]) > 20, "the stamp is clear of the handler on line " .. h)
+    check(math.abs(h - versions[1]) > 20, "and so is the version")
+  end
+end
+
 print(("ok: %d checks"):format(passed))
