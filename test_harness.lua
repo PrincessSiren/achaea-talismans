@@ -315,6 +315,19 @@ local LIST_NONE_CARRIED = table.concat({
   PROMPT,
 }, "\n")
 
+-- The table LIST ends on in place of that last line, captured 2026-12-11: its
+-- middle column is headed Pieces, where the talisman tables have Set. The
+-- rows are made up.
+local INCOMPLETE = table.concat({
+  "Name                                          Pieces    Keyword             ",
+  RULE79,
+  "a miniature Earth Elemental                   1/4       earthelemental",
+  "a miniature Water Elemental                   3/4       waterelemental",
+  RULE79,
+}, "\n")
+local LIST_INCOMPLETE, swapped = LIST:gsub("You have no incomplete talismans to show%.", function() return INCOMPLETE end)
+assert(swapped == 1, "LIST has the line the table takes the place of")
+
 local SET_DRAGON = table.concat({
   PROMPT .. "talisman set dragon",
   "Name: Dragon",
@@ -493,8 +506,16 @@ check(M.data.completed.airelemental and M.data.completed.airelemental.name == "a
 check(count(M.data.completed) == 1, "and nothing else, the tell included")
 check(M.data.sets.elemental.done == 1, "the sets table inside LIST is read too")
 check(M.status("airelemental") == "done", "done")
--- A talisman table after the sets table, where the incomplete ones go, or
--- one on its own, is not taken as done: nothing says what it lists.
+-- The incomplete talismans after the sets table are neither done nor sets,
+-- and a typed LIST shows them.
+local setsBefore = #M.data.setOrder
+local typedIncomplete = game(LIST_INCOMPLETE)
+check(#typedIncomplete == select(2, LIST_INCOMPLETE:gsub("\n", "")) + 1, "a typed LIST is shown, its incomplete table included")
+check(M.state.cap == nil, "the incomplete table is read to its end")
+check(count(M.data.completed) == 1, "an incomplete talisman is not done")
+check(#M.data.setOrder == setsBefore and not M.data.sets.earthelemental, "nor a set")
+-- A talisman table after the sets table, or one on its own, is not taken as
+-- done: nothing says what it lists.
 game(LIST:gsub("\nYou have no incomplete talismans to show%.",
   "\nName                                          Set       Keyword             \n" .. RULE79 ..
   "\nthe tears of the Sea                          elemental seatears\n" .. RULE79))
@@ -1476,12 +1497,8 @@ check(said:find("Not answered: talisman info blackdragon", 1, true), "and it is 
 -- moved on to PIECES; they are still LIST's, and hidden with it.
 M.data.talismans = {}
 M.scan()
-local incomplete = "Name                                          Set       Keyword             \n" ..
-  RULE79 .. "\na miniature Water Elemental                   elemental waterelemental\n" .. RULE79
-local withIncomplete = reply(LIST):gsub("You have no incomplete talismans to show%.", function() return incomplete end)
-check(withIncomplete:find("Water Elemental", 1, true), "the incomplete table is in")
-shown = game(withIncomplete)
-check(#shown == 0, "a table after LIST's sets table is hidden with it, got " .. any(shown))
+shown = game(reply(LIST_INCOMPLETE))
+check(#shown == 0, "the incomplete table after LIST's sets table is hidden with it, got " .. any(shown))
 check(M.state.scan.step.kind == "pieces", "the scan had moved on before it")
 M.stopScan(true, true)
 
