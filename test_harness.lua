@@ -1642,7 +1642,7 @@ do
   local stamps, versions, handlers, n = {}, {}, {}, 0
   for l in io.lines(HERE .. "/AchaeaTalismans.xml") do
     n = n + 1
-    if l:find('BUILD = "%x%x%x%x%x%x%x%x"') then stamps[#stamps + 1] = n end
+    if l:find('^M%.BUILD = "%x%x%x%x%x%x%x%x"$') then stamps[#stamps + 1] = n end
     if l:find('^M%.VERSION = "') then versions[#versions + 1] = n end
     if l:find("sysDataSendRequest", 1, true) then handlers[#handlers + 1] = n end
   end
@@ -1652,6 +1652,11 @@ do
     check(math.abs(h - stamps[1]) > 20, "the stamp is clear of the handler on line " .. h)
     check(math.abs(h - versions[1]) > 20, "and so is the version")
   end
+  -- The release workflow reads the stamp back out of that line, and runs only
+  -- on a tag, so a line it cannot find would not show until then.
+  local release = assert(io.open(HERE .. "/.github/workflows/release.yml")):read("*a")
+  check(release:find([[sed -n 's/^M\.BUILD = "\(.*\)"$/\1/p' AchaeaTalismans.xml]], 1, true),
+        "the release workflow looks for the stamp where build.py writes it")
 end
 
 print(("ok: %d checks"):format(passed))

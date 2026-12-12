@@ -72,7 +72,7 @@ jobs:
           # matches the .lua, rather than parsed off build.py's own output: it
           # is the string that ships, and it is the string `tals diag`
           # prints back in Mudlet.
-          build=$(sed -n 's/^AchaeaTalismans\.BUILD = "\(.*\)"$/\1/p' AchaeaTalismans.xml)
+          build=$(sed -n 's/^M\.BUILD = "\(.*\)"$/\1/p' AchaeaTalismans.xml)
           [ -n "$build" ] || { echo "::error::no build stamp in AchaeaTalismans.xml"; exit 1; }
           echo "stamp=$build" >> "$GITHUB_OUTPUT"
 
