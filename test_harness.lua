@@ -382,6 +382,41 @@ local INFO_HARNESS = table.concat({
   PROMPT,
 }, "\n")
 
+-- SET logosmas and INFO snowball (2026-12-15). This set's names end in a full
+-- stop, and the snowball's INFO goes on past Set: with a Description: line.
+local SET_LOGOSMAS = table.concat({
+  PROMPT .. "talisman set logosmas",
+  "Name: logosmas",
+  "Partial name: logosmas",
+  "Description: A set of talismans related to the festive season!",
+  "Talismans:",
+  "A reuseable snowball. (snowball)",
+  "A steaming kettle of halfnog. (halfnog)",
+  "A popcorn garland. (popcorngarland)",
+  "Some sticky taffy. (taffy)",
+  "A snowglobe of the Iron Alehouse. (snowglobe)",
+  "A red and gold scarf. (logosmasscarf)",
+  "A bulging sack of snowflakes. (snowsack)",
+  "A garnished Logosmas gift tag. (gifttag)",
+  PROMPT,
+}, "\n")
+
+local SNOWBALL_BRIEF = "This snowball will return to you when thrown no matter how many times you hurl it at your happless friends or foes."
+local INFO_SNOWBALL = table.concat({
+  PROMPT .. "talisman info snowball",
+  "Name: A reuseable snowball.",
+  "Keyword: snowball",
+  "Brief: " .. SNOWBALL_BRIEF,
+  "Pieces:",
+  "(1) the snow for a reuseable snowball (snowballsnow), level 1",
+  "(1) the reforming spell for a reuseable snowball (snowballreform), level 1",
+  "(1) the returning spell for a reuseable snowball (snowballreturn), level 1",
+  "(1) the binding for a reuseable snowball (snowballbinding), level 1",
+  "Set: logosmas",
+  "Description: " .. SNOWBALL_BRIEF,
+  PROMPT,
+}, "\n")
+
 -- ------------------------------------------------------------ a fresh start
 
 load()
@@ -1263,6 +1298,92 @@ raise("sysDataSendRequest", "tali pie silver")
 check(M.state.asked and M.state.asked.kw == "silver", "a real short form is")
 M.state.asked = nil
 
+-- TALISMAN COMPLETE that works is one line, the talisman's name as the game
+-- stores it, capital and all (captured 2026-12-15, for a snowball). The
+-- talismans here are the Dragon set's, as SET lists them.
+do
+  local real = M.data
+  M.data = {
+    sets = {}, setOrder = {}, talismans = {}, held = {}, heldAt = 0, completed = {},
+    focus = "", shown = false, piecesOpen = false, openTalismans = {},
+  }
+  game(SET_DRAGON)
+  M.data.sets.dragon.done, M.data.sets.dragon.total = 0, 6
+  local function complete(cmd, name)
+    raise("sysDataSendRequest", cmd)
+    return game(PROMPT .. cmd .. "\nYou quickly assemble " .. name .. ".\n" .. PROMPT)
+  end
+
+  local shownLines = complete("talisman complete silverdragon", "a Silver Dragon Talisman")
+  check(M.data.completed.silverdragon and M.data.completed.silverdragon.set == "dragon",
+        "the talisman COMPLETE named is done, in its set")
+  check(M.status("silverdragon") == "done", "and marked done")
+  check(M.data.sets.dragon.done == 1, "its set counts one more done")
+  check(SAVED and SAVED.completed.silverdragon, "and it is saved")
+  check(#shownLines == 3, "the line stays on the screen")
+  complete("talisman complete silverdragon", "a Silver Dragon Talisman")
+  check(M.data.sets.dragon.done == 1, "a talisman already done is not counted twice")
+
+  complete("tal comp red", "A Red Dragon Talisman")
+  check(M.data.completed.reddragon and M.data.completed.reddragon.name == "A Red Dragon Talisman",
+        "a short form, and the name kept as the game printed it")
+  check(M.state.completing == nil, "the command is used once")
+
+  game("You quickly assemble a gold dragon talisman.")
+  check(M.data.completed.golddragon, "with no command, the one known talisman of that name, case aside")
+
+  local before = 0
+  for _ in pairs(M.data.completed) do before = before + 1 end
+  complete("talisman complete snowball", "A reuseable snowball")
+  complete("talisman complete partial", "a Blue Dragon Talisman's remainder")
+  raise("sysDataSendRequest", "talisman complete bluedragon")
+  game(PROMPT .. "talisman complete bluedragon\nYou do not have all of the required pieces for that talisman.")
+  CLOCK = CLOCK + M.ASKED_FOR + 1
+  game("You quickly assemble a snowball.")
+  local after = 0
+  for _ in pairs(M.data.completed) do after = after + 1 end
+  check(after == before and not M.data.completed.bluedragon,
+        "a talisman never read, a name matching none, and a command gone stale change nothing")
+  check(M.data.sets.dragon.done == 3, "three done, got " .. tostring(M.data.sets.dragon.done))
+
+  -- The capture, line for line, with logosmas read from SETS and SET.
+  game(SETS)
+  game(SET_LOGOSMAS)
+  check(M.data.sets.logosmas.done == 0 and M.data.sets.logosmas.total == 8, "logosmas is read, 0/8")
+  raise("sysDataSendRequest", "talisman complete snowball")
+  local captured = game(table.concat({
+    PROMPT .. "talisman complete snowball",
+    "You quickly assemble A reuseable snowball.",
+  }, "\n"))
+  check(M.data.completed.snowball and M.data.completed.snowball.name == "A reuseable snowball"
+        and M.data.completed.snowball.set == "logosmas", "the captured line marks the snowball done, in logosmas")
+  check(M.data.sets.logosmas.done == 1, "and logosmas is 1/8, as SETS then said")
+  check(#captured == 2, "both lines stay on the screen")
+
+  -- SET's name ends in a full stop the assemble line drops, so the name
+  -- alone matches only with it taken off.
+  M.data.completed.snowball, M.data.sets.logosmas.done = nil, 0
+  game("You quickly assemble A reuseable snowball.")
+  check(M.data.completed.snowball and M.data.sets.logosmas.done == 1,
+        "with no command, the name matches SET's without its full stop")
+  M.data.completed.snowball = nil
+  local typedInfo = game(INFO_SNOWBALL)
+  check(M.data.talismans.snowball.set == "logosmas", "INFO snowball is read to its Set: line")
+  check(typedInfo[#typedInfo - 1] == "Description: " .. SNOWBALL_BRIEF,
+        "typed, not scanned, its Description: line stays on the screen")
+  M.data.sets.logosmas.talismans = nil
+  game("You quickly assemble A reuseable snowball.")
+  check(M.data.completed.snowball, "and INFO's name, full stop and all, matches too")
+
+  for _, cmd in ipairs({ "talisman completed", "talisman combine clawpiece 2", "tall comp silverdragon" }) do
+    M.state.completing = nil
+    raise("sysDataSendRequest", cmd)
+    check(M.state.completing == nil, "not a TALISMAN COMPLETE: " .. cmd)
+  end
+  M.data = real
+  M.save()
+end
+
 -- --------------------------------------------------------- saving, loading
 
 -- The scroll bar shows only when there is more than the window shows.
@@ -1472,6 +1593,36 @@ check(ECHOED[#ECHOED]:find("^\n<gold>%[tals%]"), "after a line with text on it, 
 said = table.concat(ECHOED, "\n")
 check(said:find("Scan completed (17 pieces found for Dragon). <red>Not answered: talisman info blackdragon<reset>", 1, true),
       "the closing line names what went unanswered, got " .. said)
+
+-- INFO snowball goes on past Set: with a Description: line, which the scan
+-- hides with the rest, and so its wrapped lines if it wraps as Brief: can.
+-- What comes after that is shown.
+do
+  M.stopScan(true, true)
+  local real = M.data
+  M.data = {
+    sets = {}, setOrder = {}, talismans = {}, held = {}, heldAt = 0, completed = {},
+    focus = "", shown = false, piecesOpen = false, openTalismans = {},
+  }
+  M.scan("logosmas")
+  shown = game(reply(SET_LOGOSMAS))
+  check(#shown == 0, "SET logosmas answered to a scan leaves nothing, got " .. any(shown))
+  shown = game(scanPieces)
+  check(SENT[#SENT] == "talisman info snowball", "the set scan asks for the snowball first")
+  shown = game(reply(INFO_SNOWBALL))
+  check(#shown == 0, "INFO snowball, its Description: line included, leaves nothing, got " .. any(shown))
+  check(M.data.talismans.snowball and M.data.talismans.snowball.set == "logosmas", "and it was read")
+  check(SENT[#SENT] == "talisman info halfnog", "and the scan went on")
+  local wrapped = reply(INFO_SNOWBALL):gsub("snowball", "halfnog")
+    :gsub("\nDescription: [^\n]*", "\nDescription: This snowball will return to you when thrown no matter how\n"
+      .. "  many times you hurl it at your happless friends or foes.\nSomebody tells you, \"hi\"", 1)
+  shown = game(wrapped)
+  check(#shown == 2 and shown[1] == 'Somebody tells you, "hi"',
+        "a wrapped description is hidden too, and a tell after it is not, got " .. any(shown))
+  M.stopScan(true, true)
+  M.data = real
+  M.save()
+end
 
 -- An INFO the scan asked for, cut short by a tell, is not its answer: nothing
 -- is saved, the tell is shown, and the step goes unanswered.

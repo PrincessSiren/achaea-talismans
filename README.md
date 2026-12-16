@@ -23,9 +23,9 @@ Under the pieces, the window lists every set with a mark for each of its
 talismans: done, started or not started. A set's name is a link that shows
 that set's talismans on their own, without the sets list; `[back to sets]`
 returns to everything. A talisman is marked done once `TALISMAN LIST` has
-been read, and a set's talismans are marked once `TALISMAN SET <set>` has
-been read: `tals scan` sends both, SET for every set, and `tals scan <set>`
-sends SET for the one.
+been read, or as soon as `TALISMAN COMPLETE` assembles it, and a set's
+talismans are marked once `TALISMAN SET <set>` has been read: `tals scan`
+sends both, SET for every set, and `tals scan <set>` sends SET for the one.
 
 The window lays itself out in as many columns of talismans as fit its
 width, and again when it is resized, so a wide window shows several side by
@@ -200,6 +200,16 @@ are worth knowing:
   reaches what it asks for. The `TALISMAN COMBINE` and `SPLIT` steps to get
   there are yours to work out, and the package does not check that they
   exist in that order.
+- **`TALISMAN COMPLETE` names the talisman it assembled only by its
+  name**: *"You quickly assemble A reuseable snowball."* The package takes
+  which one it was from the `TALISMAN COMPLETE <talisman>` just typed, when
+  that names a talisman it has already read, and otherwise from the name,
+  when only one talisman it knows has it. Names are compared without case
+  and without a final full stop, which `TALISMAN SET` and `INFO` print on
+  some (`A reuseable snowball.`) and this line drops. Failing both, nothing
+  changes until the next `TALISMAN LIST`. It counts one more done in the
+  talisman's set, and leaves the pieces you hold alone, since the line does
+  not say which were used: `TALISMAN PIECES` shows what is left.
 - **`TALISMAN PIECES <talisman>` does not say whose pieces it lists.** The
   package takes that from what you already read, or from the command just
   typed, where a keyword cut short (`silver`) counts if it starts only one
