@@ -23,9 +23,9 @@ Under the pieces, the window lists every set with a mark for each of its
 talismans: done, started or not started. A set's name is a link that shows
 that set's talismans on their own, without the sets list; `[back to sets]`
 returns to everything. A talisman is marked done once `TALISMAN LIST` has
-been read, or as soon as `TALISMAN COMPLETE` assembles it, and a set's talismans are marked once `TALISMAN SET <set>` has
-been read: `tals scan` sends both, SET for every set, and `tals scan <set>`
-sends SET for the one.
+been read, or as soon as `TALISMAN COMPLETE` assembles it, and a set's
+talismans are marked once `TALISMAN SET <set>` has been read: `tals scan`
+sends both, SET for every set, and `tals scan <set>` sends SET for the one.
 
 The window lays itself out in as many columns of talismans as fit its
 width, and again when it is resized, so a wide window shows several side by
