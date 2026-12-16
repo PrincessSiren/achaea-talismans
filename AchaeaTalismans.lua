@@ -247,9 +247,13 @@ M.TAIL_LINES = {
 -- rather than following one, so it is not a tail line: the scan hides it
 -- only while it waits on LIST, and the blank line after it as a tail.
 M.LIST_NONE_CARRIED = "^There were no talismans found in your inventory%.$"
+-- What INFO may print after its Set: line, which a scan's tail hides
+-- (captured 2026-12-15; the three INFO captures before it end at Set:).
+M.INFO_DESCRIPTION = "^Description: "
 -- What TALISMAN COMPLETE answers when it works (captured 2026-12-15): one
--- line, the talisman's name as the game stores it, so the article may be a
--- capital (`You quickly assemble A reuseable snowball.`).
+-- line, the talisman's name with a capital and without the full stop SET and
+-- INFO end some names in (`You quickly assemble A reuseable snowball.`, where
+-- SET logosmas has `A reuseable snowball. (snowball)`).
 M.ASSEMBLED = "^You quickly assemble (.+)%.$"
 -- The rest of a listing comes with it, in the same packet or the next. A
 -- tail never closed by a prompt (a client that does not mark prompts) is let
@@ -669,8 +673,8 @@ function M.inTail()
   return (S.tailUntil or 0) > 0 and M.now() <= S.tailUntil
 end
 
-local function startTail() S.tailUntil = M.now() + M.TAIL_WAIT end
-local function endTail() S.tailUntil = 0 end
+local function startTail() S.tailUntil, S.tailDescription = M.now() + M.TAIL_WAIT, false end
+local function endTail() S.tailUntil, S.tailDescription = 0, false end
 
 --- What follows a scan's listing up to its prompt: blank lines, the lines in
 --- M.TAIL_LINES, and the prompt, which ends it. Anything else ends it too,
@@ -682,6 +686,11 @@ local function tail(l)
   for _, pattern in ipairs(M.TAIL_LINES) do
     if l:find(pattern) then return true end
   end
+  -- INFO may go on past its Set: line with the talisman's description
+  -- (INFO snowball, 2026-12-15), which may wrap as Brief: does, onto lines
+  -- indented two spaces.
+  if l:find(M.INFO_DESCRIPTION) then S.tailDescription = true; return true end
+  if S.tailDescription and l:find("^  %S") then return true end
   endTail()
   return false
 end
@@ -806,16 +815,23 @@ local function knownTalismans()
   return known
 end
 
---- The one known talisman of this name, case aside, or nil.
+--- A talisman's name to compare: lower case, and without the full stop SET
+--- and INFO end some names in and the assemble line drops.
+local function bareName(name)
+  return ((name or ""):lower():gsub("%.$", ""))
+end
+
+--- The one known talisman of this name, case and a final full stop aside, or
+--- nil.
 local function talismanNamed(name)
-  name = name:lower()
+  name = bareName(name)
   local found = {}
   for tkw, t in pairs(M.data.talismans) do
-    if (t.name or ""):lower() == name then found[tkw] = true end
+    if bareName(t.name) == name then found[tkw] = true end
   end
   for _, set in pairs(M.data.sets) do
     for _, t in ipairs(set.talismans or {}) do
-      if (t.name or ""):lower() == name then found[t.kw] = true end
+      if bareName(t.name) == name then found[t.kw] = true end
     end
   end
   local one
