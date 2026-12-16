@@ -43,7 +43,8 @@ from what anyone remembers.
   command still works after the quote goes stale.
 - **A listing's layout is a capture.** The harness carries `TALISMAN PIECES`,
   `PIECES <talisman>`, `INFO`, `SET`, `SETS` and `LIST` column for column, with
-  the pager where the game put it. If the game lays a listing out differently,
+  the pager where the game put it, and the line a `TALISMAN COMPLETE` that
+  works answers with. If the game lays a listing out differently,
   or pages it somewhere new, bring those lines; do not adjust a pattern from
   memory. A pattern nobody has seen match is a reader that never fires and
   never says so.

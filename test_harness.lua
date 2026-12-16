@@ -1263,6 +1263,63 @@ raise("sysDataSendRequest", "tali pie silver")
 check(M.state.asked and M.state.asked.kw == "silver", "a real short form is")
 M.state.asked = nil
 
+-- TALISMAN COMPLETE that works is one line, the talisman's name as the game
+-- stores it, capital and all (captured 2026-12-15, for a snowball). The
+-- talismans here are the Dragon set's, as SET lists them.
+do
+  local real = M.data
+  M.data = {
+    sets = {}, setOrder = {}, talismans = {}, held = {}, heldAt = 0, completed = {},
+    focus = "", shown = false, piecesOpen = false, openTalismans = {},
+  }
+  game(SET_DRAGON)
+  M.data.sets.dragon.done, M.data.sets.dragon.total = 0, 6
+  local function complete(cmd, name)
+    raise("sysDataSendRequest", cmd)
+    return game(PROMPT .. cmd .. "\nYou quickly assemble " .. name .. ".\n" .. PROMPT)
+  end
+
+  local shownLines = complete("talisman complete silverdragon", "a Silver Dragon Talisman")
+  check(M.data.completed.silverdragon and M.data.completed.silverdragon.set == "dragon",
+        "the talisman COMPLETE named is done, in its set")
+  check(M.status("silverdragon") == "done", "and marked done")
+  check(M.data.sets.dragon.done == 1, "its set counts one more done")
+  check(SAVED and SAVED.completed.silverdragon, "and it is saved")
+  check(#shownLines == 3, "the line stays on the screen")
+  complete("talisman complete silverdragon", "a Silver Dragon Talisman")
+  check(M.data.sets.dragon.done == 1, "a talisman already done is not counted twice")
+
+  complete("tal comp red", "A Red Dragon Talisman")
+  check(M.data.completed.reddragon and M.data.completed.reddragon.name == "A Red Dragon Talisman",
+        "a short form, and the name kept as the game printed it")
+  check(M.state.completing == nil, "the command is used once")
+
+  game("You quickly assemble a gold dragon talisman.")
+  check(M.data.completed.golddragon, "with no command, the one known talisman of that name, case aside")
+
+  local before = 0
+  for _ in pairs(M.data.completed) do before = before + 1 end
+  complete("talisman complete snowball", "A reuseable snowball")
+  complete("talisman complete partial", "a Blue Dragon Talisman's remainder")
+  raise("sysDataSendRequest", "talisman complete bluedragon")
+  game(PROMPT .. "talisman complete bluedragon\nYou do not have all of the required pieces for that talisman.")
+  CLOCK = CLOCK + M.ASKED_FOR + 1
+  game("You quickly assemble a snowball.")
+  local after = 0
+  for _ in pairs(M.data.completed) do after = after + 1 end
+  check(after == before and not M.data.completed.bluedragon,
+        "a talisman never read, a name matching none, and a command gone stale change nothing")
+  check(M.data.sets.dragon.done == 3, "three done, got " .. tostring(M.data.sets.dragon.done))
+
+  for _, cmd in ipairs({ "talisman completed", "talisman combine clawpiece 2", "tall comp silverdragon" }) do
+    M.state.completing = nil
+    raise("sysDataSendRequest", cmd)
+    check(M.state.completing == nil, "not a TALISMAN COMPLETE: " .. cmd)
+  end
+  M.data = real
+  M.save()
+end
+
 -- --------------------------------------------------------- saving, loading
 
 -- The scroll bar shows only when there is more than the window shows.

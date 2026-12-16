@@ -15,8 +15,8 @@
 
 AchaeaTalismans - see how far your talisman pieces get you.
 
-It reads what the game prints for six TALISMAN listings, keeps it, and draws
-a window from it:
+It reads what the game prints for six TALISMAN listings and for a talisman
+completed, keeps it, and draws a window from it:
 
   TALISMAN PIECES          what you hold, grouped by talisman
   TALISMAN PIECES <t>      the same for one talisman
@@ -24,6 +24,7 @@ a window from it:
   TALISMAN SET <set>       which talismans a set holds
   TALISMAN SETS            every set, and how many of each you have done
   TALISMAN LIST            the same sets, plus the talismans you have done
+  TALISMAN COMPLETE <t>    when it works, the talisman is done
 
 Nothing has to be typed differently: the package reads those whenever they
 are typed, by you or by `tals scan`. Reading is all it does unless asked to
@@ -55,7 +56,7 @@ COMBINE and SPLIT commands that get it there are still yours to type.
 AchaeaTalismans = AchaeaTalismans or {}
 local M = AchaeaTalismans
 
-M.VERSION = "0.4.6"
+M.VERSION = "0.5.0"
 M.BUILD = M.BUILD or "source"   -- build.py replaces this
 
 -- The name Mudlet knows the package by, which is what its uninstall event
@@ -246,6 +247,10 @@ M.TAIL_LINES = {
 -- rather than following one, so it is not a tail line: the scan hides it
 -- only while it waits on LIST, and the blank line after it as a tail.
 M.LIST_NONE_CARRIED = "^There were no talismans found in your inventory%.$"
+-- What TALISMAN COMPLETE answers when it works (captured 2026-12-15): one
+-- line, the talisman's name as the game stores it, so the article may be a
+-- capital (`You quickly assemble A reuseable snowball.`).
+M.ASSEMBLED = "^You quickly assemble (.+)%.$"
 -- The rest of a listing comes with it, in the same packet or the next. A
 -- tail never closed by a prompt (a client that does not mark prompts) is let
 -- go after this long, so it cannot hide a listing typed later.
@@ -786,7 +791,78 @@ function M.feed(text)
     startTail()
     return true
   end
+  M.assembled(l)
   return tail(l)
+end
+
+--- Every talisman keyword read so far, from INFO, SET or PIECES' headings.
+local function knownTalismans()
+  local known = {}
+  for tkw in pairs(M.data.talismans) do known[tkw] = true end
+  for _, row in ipairs(M.data.held) do if row.group then known[row.group] = true end end
+  for _, set in pairs(M.data.sets) do
+    for _, t in ipairs(set.talismans or {}) do known[t.kw] = true end
+  end
+  return known
+end
+
+--- The one known talisman of this name, case aside, or nil.
+local function talismanNamed(name)
+  name = name:lower()
+  local found = {}
+  for tkw, t in pairs(M.data.talismans) do
+    if (t.name or ""):lower() == name then found[tkw] = true end
+  end
+  for _, set in pairs(M.data.sets) do
+    for _, t in ipairs(set.talismans or {}) do
+      if (t.name or ""):lower() == name then found[t.kw] = true end
+    end
+  end
+  local one
+  for tkw in pairs(found) do
+    if one then return nil end
+    one = tkw
+  end
+  return one
+end
+
+--- The set keyword a talisman belongs to, from a SET listing read.
+local function setOf(tkw)
+  for kw, set in pairs(M.data.sets) do
+    for _, t in ipairs(set.talismans or {}) do
+      if t.kw == tkw then return kw end
+    end
+  end
+  local t = M.data.talismans[tkw]
+  return t and t.set or nil
+end
+
+--- `You quickly assemble <name>.`: the talisman TALISMAN COMPLETE was just
+--- sent for is done. Which one is taken from that command, when it names a
+--- talisman already read, else from the name, when only one known talisman
+--- has it. Neither, and nothing changes: the next LIST reads it. The pieces
+--- held are left alone, since the line does not say which were used.
+function M.assembled(l)
+  local name = l:match(M.ASSEMBLED)
+  if not name then return false end
+  local asked = S.completing
+  S.completing = nil
+  local tkw
+  if asked and M.now() - asked.at < M.ASKED_FOR then
+    local kw = M.resolveTalisman(asked.kw)
+    if kw and knownTalismans()[kw] then tkw = kw end
+  end
+  tkw = tkw or talismanNamed(name)
+  if not tkw then return false end
+  local setKw = setOf(tkw)
+  if not M.data.completed[tkw] then
+    local set = setKw and M.data.sets[setKw]
+    if set and set.total and (set.done or 0) < set.total then set.done = (set.done or 0) + 1 end
+  end
+  M.data.completed[tkw] = { name = name, set = setKw }
+  M.save()
+  M.redraw()
+  return true
 end
 
 -- ------------------------------------------------------------- the arithmetic
@@ -1626,7 +1702,8 @@ end
 M.ASKED_FOR = 10
 
 --- Every command sent, whoever sent it: kept only when it asks for one
---- talisman's pieces, since that output does not say whose they are.
+--- talisman's pieces, since that output does not say whose they are, or
+--- completes one, since the line that answers names it only by its name.
 function M.onSend(cmd)
   if type(cmd) ~= "string" then return end
   -- Either word may be cut short to three letters or more, in case the game
@@ -1634,8 +1711,12 @@ function M.onSend(cmd)
   -- beginnings of the two words count, so `talk pie bob` does not.
   local a, b, kw = cmd:lower():match("^%s*(%a+)%s+(%a+)%s+(%S+)%s*$")
   if not a or #a < 3 or #b < 3 then return end
-  if ("talisman"):sub(1, #a) ~= a or ("pieces"):sub(1, #b) ~= b then return end
-  S.asked = { kw = kw, at = M.now() }
+  if ("talisman"):sub(1, #a) ~= a then return end
+  if ("pieces"):sub(1, #b) == b then
+    S.asked = { kw = kw, at = M.now() }
+  elseif ("complete"):sub(1, #b) == b then
+    S.completing = { kw = kw, at = M.now() }
+  end
 end
 
 --- A talisman keyword as typed, which may be cut short (`silver` for
@@ -1643,12 +1724,7 @@ end
 --- known, else the one known keyword it starts, else itself as typed when it
 --- starts none. Nil when it could be more than one.
 function M.resolveTalisman(kw)
-  local known = {}
-  for tkw in pairs(M.data.talismans) do known[tkw] = true end
-  for _, row in ipairs(M.data.held) do if row.group then known[row.group] = true end end
-  for _, set in pairs(M.data.sets) do
-    for _, t in ipairs(set.talismans or {}) do known[t.kw] = true end
-  end
+  local known = knownTalismans()
   if known[kw] then return kw end
   local found
   for tkw in pairs(known) do
@@ -1780,6 +1856,7 @@ function M.stop()
   -- through an uninstall and reinstall in one session, and the new copy
   -- should not pick up a listing half read by the old.
   S.cap, S.paging, S.listed, S.asked, S.between = nil, false, nil, nil, false
+  S.completing = nil
   return true
 end
 
