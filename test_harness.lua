@@ -1367,8 +1367,10 @@ do
   check(M.data.completed.snowball and M.data.sets.logosmas.done == 1,
         "with no command, the name matches SET's without its full stop")
   M.data.completed.snowball = nil
-  game(INFO_SNOWBALL)
+  local typedInfo = game(INFO_SNOWBALL)
   check(M.data.talismans.snowball.set == "logosmas", "INFO snowball is read to its Set: line")
+  check(typedInfo[#typedInfo - 1] == "Description: " .. SNOWBALL_BRIEF,
+        "typed, not scanned, its Description: line stays on the screen")
   M.data.sets.logosmas.talismans = nil
   game("You quickly assemble A reuseable snowball.")
   check(M.data.completed.snowball, "and INFO's name, full stop and all, matches too")

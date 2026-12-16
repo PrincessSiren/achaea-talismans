@@ -206,10 +206,10 @@ are worth knowing:
   that names a talisman it has already read, and otherwise from the name,
   when only one talisman it knows has it. Names are compared without case
   and without a final full stop, which `TALISMAN SET` and `INFO` print on
-  some (`A reuseable snowball.`) and this line drops. Failing both, nothing changes
-  until the next `TALISMAN LIST`. It counts one more done in the talisman's
-  set, and leaves the pieces you hold alone, since the line does not say
-  which were used: `TALISMAN PIECES` shows what is left.
+  some (`A reuseable snowball.`) and this line drops. Failing both, nothing
+  changes until the next `TALISMAN LIST`. It counts one more done in the
+  talisman's set, and leaves the pieces you hold alone, since the line does
+  not say which were used: `TALISMAN PIECES` shows what is left.
 - **`TALISMAN PIECES <talisman>` does not say whose pieces it lists.** The
   package takes that from what you already read, or from the command just
   typed, where a keyword cut short (`silver`) counts if it starts only one
