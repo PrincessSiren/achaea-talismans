@@ -1311,6 +1311,19 @@ do
         "a talisman never read, a name matching none, and a command gone stale change nothing")
   check(M.data.sets.dragon.done == 3, "three done, got " .. tostring(M.data.sets.dragon.done))
 
+  -- The capture, line for line, for a talisman read by keyword. Which set
+  -- the snowball is in was not captured, so it is known here from a made-up
+  -- INFO with none, and its done entry carries no set.
+  M.data.talismans.snowball = { name = "a reuseable snowball", pieces = {} }
+  raise("sysDataSendRequest", "talisman complete snowball")
+  local captured = game(table.concat({
+    PROMPT .. "talisman complete snowball",
+    "You quickly assemble A reuseable snowball.",
+  }, "\n"))
+  check(M.data.completed.snowball and M.data.completed.snowball.name == "A reuseable snowball",
+        "the captured line marks the snowball done")
+  check(#captured == 2, "and both lines stay on the screen")
+
   for _, cmd in ipairs({ "talisman completed", "talisman combine clawpiece 2", "tall comp silverdragon" }) do
     M.state.completing = nil
     raise("sysDataSendRequest", cmd)
