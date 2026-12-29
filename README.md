@@ -208,8 +208,9 @@ are worth knowing:
   knows share the name, it takes the one named by the `TALISMAN COMPLETE
   <talisman>` just typed. When no talisman it knows has that name, or
   nothing says which of several it was, nothing changes until the next
-  `TALISMAN LIST`. It counts one more done in the talisman's set, and leaves the pieces you hold alone, since the line does
-  not say which were used: `TALISMAN PIECES` shows what is left.
+  `TALISMAN LIST`. It counts one more done in the talisman's set, and
+  leaves the pieces you hold alone, since the line does not say which were
+  used: `TALISMAN PIECES` shows what is left.
 - **`TALISMAN PIECES <talisman>` does not say whose pieces it lists.** The
   package takes that from what you already read, or from the command just
   typed, where a keyword cut short (`silver`) counts if it starts only one
