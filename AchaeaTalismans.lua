@@ -56,7 +56,7 @@ COMBINE and SPLIT commands that get it there are still yours to type.
 AchaeaTalismans = AchaeaTalismans or {}
 local M = AchaeaTalismans
 
-M.VERSION = "0.5.0"
+M.VERSION = "0.5.1"
 M.BUILD = M.BUILD or "source"   -- build.py replaces this
 
 -- The name Mudlet knows the package by, which is what its uninstall event
@@ -821,9 +821,9 @@ local function bareName(name)
   return ((name or ""):lower():gsub("%.$", ""))
 end
 
---- The one known talisman of this name, case and a final full stop aside, or
---- nil.
-local function talismanNamed(name)
+--- The known talisman of this name, case and a final full stop aside: `asked`
+--- when it is one of several with that name, nil when nothing says which.
+local function talismanNamed(name, asked)
   name = bareName(name)
   local found = {}
   for tkw, t in pairs(M.data.talismans) do
@@ -834,6 +834,7 @@ local function talismanNamed(name)
       if bareName(t.name) == name then found[t.kw] = true end
     end
   end
+  if asked and found[asked] then return asked end
   local one
   for tkw in pairs(found) do
     if one then return nil end
@@ -842,7 +843,8 @@ local function talismanNamed(name)
   return one
 end
 
---- The set keyword a talisman belongs to, from a SET listing read.
+--- The set keyword a talisman belongs to, from a SET listing read, else from
+--- its INFO, which gives the set's name (`Dragon`) and not its keyword.
 local function setOf(tkw)
   for kw, set in pairs(M.data.sets) do
     for _, t in ipairs(set.talismans or {}) do
@@ -850,25 +852,22 @@ local function setOf(tkw)
     end
   end
   local t = M.data.talismans[tkw]
-  return t and t.set or nil
+  return t and M.setKey(t.set) or nil
 end
 
 --- `You quickly assemble <name>.`: the talisman TALISMAN COMPLETE was just
---- sent for is done. Which one is taken from that command, when it names a
---- talisman already read, else from the name, when only one known talisman
---- has it. Neither, and nothing changes: the next LIST reads it. The pieces
+--- sent for is done. Which one is taken from the name, because a second
+--- command may have gone out before this answer came; the command only picks
+--- between talismans that share the name. No known talisman of that name, or
+--- no telling which, and nothing changes: the next LIST reads it. The pieces
 --- held are left alone, since the line does not say which were used.
 function M.assembled(l)
   local name = l:match(M.ASSEMBLED)
   if not name then return false end
   local asked = S.completing
   S.completing = nil
-  local tkw
-  if asked and M.now() - asked.at < M.ASKED_FOR then
-    local kw = M.resolveTalisman(asked.kw)
-    if kw and knownTalismans()[kw] then tkw = kw end
-  end
-  tkw = tkw or talismanNamed(name)
+  local kw = asked and M.now() - asked.at < M.ASKED_FOR and M.resolveTalisman(asked.kw) or nil
+  local tkw = talismanNamed(name, kw)
   if not tkw then return false end
   local setKw = setOf(tkw)
   if not M.data.completed[tkw] then
