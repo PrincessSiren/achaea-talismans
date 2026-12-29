@@ -206,9 +206,9 @@ are worth knowing:
   without a final full stop, which `TALISMAN SET` and `INFO` print on some
   (`A reuseable snowball.`) and this line drops. When several talismans it
   knows share the name, it takes the one named by the `TALISMAN COMPLETE
-  <talisman>` just typed. Failing both, nothing changes until the next
-  `TALISMAN LIST`. It counts one more done in the
-  talisman's set, and leaves the pieces you hold alone, since the line does
+  <talisman>` just typed. When no talisman it knows has that name, or
+  nothing says which of several it was, nothing changes until the next
+  `TALISMAN LIST`. It counts one more done in the talisman's set, and leaves the pieces you hold alone, since the line does
   not say which were used: `TALISMAN PIECES` shows what is left.
 - **`TALISMAN PIECES <talisman>` does not say whose pieces it lists.** The
   package takes that from what you already read, or from the command just
