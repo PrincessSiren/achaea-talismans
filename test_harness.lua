@@ -1375,6 +1375,45 @@ do
   game("You quickly assemble A reuseable snowball.")
   check(M.data.completed.snowball, "and INFO's name, full stop and all, matches too")
 
+  local function fresh()
+    M.data.sets, M.data.setOrder, M.data.talismans, M.data.completed = {}, {}, {}, {}
+    M.state.completing = nil
+  end
+
+  -- Two commands sent before either is answered: the line names the first.
+  fresh()
+  game(SET_DRAGON)
+  M.data.sets.dragon.done, M.data.sets.dragon.total = 0, 6
+  raise("sysDataSendRequest", "talisman complete silverdragon")
+  raise("sysDataSendRequest", "talisman complete reddragon")
+  game("You quickly assemble a Silver Dragon Talisman.")
+  game("You do not have all of the required pieces for that talisman.")
+  check(M.data.completed.silverdragon and not M.data.completed.reddragon,
+        "the talisman the line names is done, not the last one asked for")
+  check(M.data.sets.dragon.done == 1, "and its set counts one")
+
+  -- Two talismans of one name (made up): only the command can say which.
+  fresh()
+  M.data.talismans.twina = { name = "a twin talisman", pieces = {} }
+  M.data.talismans.twinb = { name = "a twin talisman", pieces = {} }
+  game("You quickly assemble a twin talisman.")
+  check(next(M.data.completed) == nil, "a name two talismans share, with no command, changes nothing")
+  complete("talisman complete twinb", "a twin talisman")
+  check(M.data.completed.twinb and not M.data.completed.twina, "with one, it is the one asked for")
+
+  -- INFO names the set (`Set: Dragon`), SETS keys it (`dragon`), and the
+  -- set's own listing has not been read.
+  fresh()
+  game(SETS)
+  game(INFO_RED)
+  check(M.data.talismans.reddragon.set == "Dragon" and not M.data.sets.dragon.talismans,
+        "the set is known only by INFO's name for it")
+  local wasDone = M.data.sets.dragon.done
+  M.data.sets.dragon.total = wasDone + 1
+  complete("talisman complete reddragon", "a Red Dragon Talisman")
+  check(M.data.completed.reddragon and M.data.completed.reddragon.set == "dragon", "done, under the set's keyword")
+  check(M.data.sets.dragon.done == wasDone + 1, "and the set counts one more")
+
   for _, cmd in ipairs({ "talisman completed", "talisman combine clawpiece 2", "tall comp silverdragon" }) do
     M.state.completing = nil
     raise("sysDataSendRequest", cmd)
